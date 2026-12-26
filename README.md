@@ -1,36 +1,23 @@
 # CertWatch
 
-A zero-dependency, client-side certificate, domain, and credential lifecycle auditor built as a single `index.html` file. Designed for operational expiry triage, deterministic SLA readiness scoring, calendar reminder exports (`.ics`), and concise executive briefs without backend infrastructure.
+A zero-dependency, client-side certificate, domain, and credential lifecycle auditor built as a single `index.html` file. Designed for operational expiry triage, deterministic rotation-SLA readiness scoring, `.ics` reminder exports, portable JSON/CSV backups, and Markdown executive briefs without backend infrastructure.
 
-## Live Demo & Architecture
+- **Live Demo:** `https://xazarsamadli.github.io/certwatch/`
+- **Architecture:** Single-file static `index.html` deployed on GitHub Pages
+- **Persistence:** Browser `localStorage` with safe in-memory fallback, `activeDataset` sync, and no telemetry or remote API calls
+- **Interface:** Slate dark operations-ledger layout (`6px` cards/panels, `3px` inputs/tags, `tabular-nums` telemetry, single-row horizontal mobile navigation)
 
-- **Deployment:** GitHub Pages (static `index.html`)
-- **Storage:** Browser `localStorage` with safe fallback handling (no remote API calls or server-side persistence)
-- **UI Direction:** Swiss-Cyber dark interface with monospace telemetry labels and restrained status indicators
+## What It Evaluates & Supports
 
-## What It Evaluates
-
-- **Remaining time:** Day delta between an asset's expiry date and the active date
-- **Lifecycle status:** Expired, review-horizon attention, or ready state
-- **Environment & type weighting:** Risk context across `Prod`, `Staging`, and `Internal` assets (`TLS Cert`, `Domain`, `API Key`, `Signing Secret`)
-- **Readiness index (0-100):** Deterministic summary score (unassigned / `—` when the inventory is empty)
-- **Priority queue & exports:** Triage ordering, JSON/CSV import and export, Markdown brief copy, and `.ics` calendar reminders
+- **Lifecycle inventory:** Tracks `TLS Cert`, `Domain`, `API Key`, and `Signing Secret` metadata across `Prod`, `Staging`, and `Internal` environments (never stores secret values or private keys).
+- **Deterministic readiness scoring (0–100):** Applies expiry penalties, rotation-SLA window penalties, and environment criticality weights (`Prod`: `1.00`, `Staging`: `0.78`, `Internal`: `0.58`), leaving empty inventories unassessed (`—`).
+- **Priority triage queue:** Deduplicates per-asset triggers into a ranked review queue with search, environment, and status filters.
+- **Import / Export & Safety:** Supports JSON and CSV import/export with strict CSV quoting/header/row validation, 2 MB / 1,000-record guards, and whitespace-aware CSV formula-injection escaping.
+- **Workflow outputs:** Generates all-day `.ics` calendar reminders (with a `P1D` alarm) and copies a Markdown executive brief to the clipboard.
 
 ## Scope & Limitations (Honest Boundaries)
 
-CertWatch is a **planning and inventory triage tool**, not an automated security scanner:
-
-- **No live TLS/SSL handshakes:** Does not inspect live certificate chains from remote hosts.
-- **No live WHOIS/DNS or secret verification:** Does not check domain registrar state, token validity, or exposed credentials.
-- **No intrusion or port auditing:** Does not replace vulnerability scanners, SIEMs, or automated rotation pipelines.
-
-## Local Usage
-
-1. Open `index.html` directly in a browser, or host it via GitHub Pages.
-2. Load a sample dataset or add/import JSON/CSV asset records.
-3. Export a Markdown brief or download `.ics` reminders for upcoming renewals.
-
-## Validation & Iteration Notes
-
-- Verified empty-inventory handling so unassessed states do not report a misleading `100/100` score.
-- Tracked layout and table-density refinements across AI-assisted iterations before publishing.
+- **Not a live scanner:** Performs no TLS handshakes, certificate-chain verification, WHOIS/registrar lookups, DNS checks, key validation, or automated rotation.
+- **Data accuracy:** Scores and reminders reflect only the metadata manually entered or imported.
+- **Browser storage limits:** `localStorage` is not an encrypted vault; export JSON/CSV backups before clearing site data.
+- 
