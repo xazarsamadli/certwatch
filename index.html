@@ -1,0 +1,1235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d13">
+  <meta name="description" content="CertWatch is a local-first certificate, domain, and credential lifecycle inventory auditor.">
+  <title>CertWatch - Lifecycle Auditor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1219;
+      --bg-soft: #111821;
+      --panel: #141c26;
+      --panel-raised: #19232e;
+      --panel-hover: #1c2834;
+      --line: #2d3946;
+      --line-soft: rgba(150, 166, 183, .16);
+      --text: #e8eef5;
+      --muted: #91a0b2;
+      --subtle: #647386;
+      --green: #77d9a2;
+      --green-bg: rgba(73, 190, 126, .11);
+      --amber: #e8bb69;
+      --amber-bg: rgba(222, 166, 69, .12);
+      --red: #f07c7c;
+      --red-bg: rgba(226, 88, 88, .12);
+      --blue: #9cbce8;
+      --blue-bg: rgba(107, 151, 213, .12);
+      --radius: 6px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --shadow: 0 14px 34px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); scroll-behavior: smooth; }
+    body { margin: 0; min-height: 100vh; color: var(--text); background: var(--bg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .app-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; min-height: 620px; padding: 24px 15px 18px; border-right: 1px solid var(--line-soft); background: rgba(10, 15, 22, .88); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 10px 29px; }
+    .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid rgba(119, 217, 162, .45); border-radius: 6px; color: var(--green); background: rgba(68, 155, 109, .07); }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .brand-name { font-size: 15px; font-weight: 720; letter-spacing: -.035em; }
+    .brand-sub { color: var(--muted); font: 9px/1.4 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .side-label { padding: 0 11px; margin: 9px 0 9px; color: var(--subtle); font: 9px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px 11px; margin: 2px 0; border: 1px solid transparent; border-radius: 6px; color: var(--muted); background: transparent; text-align: left; cursor: pointer; transition: .16s ease; }
+    .nav-item svg { width: 16px; height: 16px; opacity: .8; }
+    .nav-item:hover { color: var(--text); background: rgba(255,255,255,.035); }
+    .nav-item.active { color: var(--text); border-color: rgba(119, 217, 162, .17); background: rgba(119, 217, 162, .075); }
+    .nav-item.active svg { color: var(--green); opacity: 1; }
+    .side-spacer { flex: 1; }
+    .local-card { padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.022); }
+    .local-card-top { display: flex; align-items: center; gap: 8px; color: var(--green); font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: none; }
+    .local-card p { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .side-foot { padding: 15px 9px 0; color: var(--subtle); font: 9px/1.8 var(--mono); letter-spacing: .04em; }
+    .main { min-width: 0; padding: 0 34px 34px; }
+    .topbar { height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid var(--line-soft); }
+    .crumb { color: var(--muted); font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .crumb span { color: var(--subtle); padding: 0 7px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; color: var(--muted); font: 10px var(--mono); }
+    .secure-indicator { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.018); }
+    .secure-indicator .live-dot { width: 5px; height: 5px; }
+    .content { max-width: 1500px; margin: 0 auto; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; padding: 30px 0 23px; }
+    .eyebrow { margin-bottom: 8px; color: var(--green); font: 10px var(--mono); letter-spacing: .15em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); font-weight: 650; letter-spacing: -.055em; line-height: 1.13; }
+    .subtitle { max-width: 630px; margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+    .heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .btn { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: #17212c; font-size: 11px; font-weight: 600; cursor: pointer; transition: border-color .16s, background .16s, transform .16s; white-space: nowrap; }
+    .btn:hover { border-color: #43566d; background: #182433; }
+    .btn:active { transform: translateY(1px); }
+    .btn svg { width: 14px; height: 14px; }
+    .btn-primary { color: var(--green); border-color: rgba(119, 217, 162, .38); background: rgba(119, 217, 162, .10); }
+    .btn-primary:hover { border-color: rgba(119, 217, 162, .58); background: rgba(119, 217, 162, .16); }
+    .btn-quiet { color: var(--muted); background: transparent; }
+    .btn-danger { color: var(--red); border-color: rgba(240,124,124,.25); background: var(--red-bg); }
+    .btn-small { min-height: 28px; padding: 5px 8px; font-size: 10px; }
+    .btn:disabled { opacity: .42; cursor: not-allowed; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 14px; }
+    .metric-card { position: relative; min-height: 112px; padding: 15px 16px 13px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: rgba(22, 31, 42, .92); }
+    .metric-card:after { content: none; }
+    .metric-label { color: var(--muted); font: 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .metric-value { margin-top: 8px; font-size: 29px; font-weight: 650; letter-spacing: -.06em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .metric-note { margin-top: 7px; color: var(--subtle); font-size: 10px; }
+    .metric-note .good { color: var(--green); }
+    .metric-note .warn { color: var(--amber); }
+    .metric-note .bad { color: var(--red); }
+    .overview-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(270px, .86fr); gap: 12px; margin-bottom: 14px; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(21, 30, 41, .94); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 17px; border-bottom: 1px solid var(--line-soft); }
+    .panel-title { font-size: 12px; font-weight: 650; letter-spacing: -.01em; }
+    .panel-kicker { margin-top: 2px; color: var(--subtle); font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .panel-body { padding: 16px 17px; }
+    .readiness-layout { display: flex; align-items: center; gap: 21px; min-height: 126px; }
+    .score-ring { --score: 100; position: relative; flex: 0 0 104px; width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(color-mix(in srgb, var(--ring-color, var(--green)) 78%, #aab6c4) calc(var(--score) * 1%), #303b47 0); }
+    .score-ring:before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--panel); border: 1px solid rgba(145, 160, 178, .11); }
+    .score-inner { position: relative; z-index: 1; text-align: center; }
+    .score-number { font-variant-numeric: tabular-nums; font-size: 29px; font-weight: 680; letter-spacing: -.07em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .score-outof { margin-top: 3px; color: var(--subtle); font: 8px var(--mono); }
+    .readiness-copy { min-width: 0; }
+    .status-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid currentColor; border-radius: 5px; font: 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+    .status-pill:before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .readiness-unassessed { color: var(--muted); font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .status-green { color: var(--green); background: var(--green-bg); border-color: rgba(119,217,162,.2); }
+    .status-amber { color: var(--amber); background: var(--amber-bg); border-color: rgba(232,187,105,.22); }
+    .status-red { color: var(--red); background: var(--red-bg); border-color: rgba(240,124,124,.23); }
+    .readiness-copy h2 { margin: 9px 0 4px; font-size: 15px; font-weight: 620; letter-spacing: -.025em; }
+    .readiness-copy p { max-width: 470px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .breakdown { display: grid; gap: 12px; }
+    .breakdown-row { display: grid; grid-template-columns: 74px minmax(30px,1fr) 28px; align-items: center; gap: 9px; }
+    .breakdown-label { color: var(--muted); font: 9px var(--mono); text-transform: uppercase; }
+    .bar-track { height: 5px; overflow: hidden; border-radius: 10px; background: #263240; }
+    .bar-fill { height: 100%; border-radius: inherit; background: var(--green); transition: width .25s ease; }
+    .bar-fill.amber { background: var(--amber); }
+    .bar-fill.red { background: var(--red); }
+    .breakdown-count { font-variant-numeric: tabular-nums; color: var(--text); font: 10px var(--mono); text-align: right; }
+    .inventory-panel { overflow: hidden; }
+    .inventory-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 16px 17px; border-bottom: 1px solid var(--line-soft); }
+    .inventory-title-wrap { display: flex; align-items: center; gap: 10px; }
+    .inventory-count { min-width: 22px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); background: rgba(255,255,255,.025); font: 9px var(--mono); text-align: center; }
+    .inventory-tools { display: flex; align-items: center; gap: 8px; }
+    .search-wrap { position: relative; width: min(240px, 24vw); }
+    .search-wrap svg { position: absolute; top: 50%; left: 10px; width: 14px; height: 14px; color: var(--subtle); transform: translateY(-50%); pointer-events: none; }
+    .search-input, .filter-select { height: 34px; border: 1px solid var(--line); border-radius: 3px; color: var(--text); background: #0d141e; font-size: 10px; }
+    .search-input { width: 100%; padding: 0 10px 0 31px; }
+    .search-input::placeholder { color: #617084; }
+    .filter-select { min-width: 112px; padding: 0 27px 0 9px; }
+    .table-viewport { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-color: #344456 #111923; scrollbar-width: thin; }
+    table { width: 100%; min-width: 1040px; border-collapse: collapse; text-align: left; }
+    thead { background: rgba(255,255,255,.018); }
+    th { padding: 10px 12px; color: var(--subtle); font: 9px var(--mono); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 17px; }
+    td { padding: 11px 12px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 10px; white-space: nowrap; }
+    tbody tr { transition: background .14s; }
+    tbody tr:hover { background: rgba(148, 166, 185, .055); }
+    .asset-cell { min-width: 220px; }
+    .asset-name { color: var(--text); font-size: 11px; font-weight: 620; }
+    .asset-id { margin-top: 3px; color: var(--subtle); font: 8px var(--mono); letter-spacing: .035em; }
+    .type-tag, .env-tag { display: inline-flex; align-items: center; padding: 4px 7px; border: 1px solid var(--line); border-radius: 3px; color: #b8c4d1; background: rgba(255,255,255,.02); font: 9px var(--mono); }
+    .env-prod { color: #e9b6b6; border-color: rgba(240,124,124,.2); background: rgba(240,124,124,.055); }
+    .env-staging { color: #e8c67e; border-color: rgba(232,187,105,.2); background: rgba(232,187,105,.055); }
+    .env-internal { color: #a9c1e4; border-color: rgba(156,188,232,.2); background: rgba(156,188,232,.055); }
+    .days-cell { font: 10px var(--mono); font-variant-numeric: tabular-nums; }
+    .days-cell.expired { color: var(--red); }
+    .days-cell.soon { color: var(--amber); }
+    .days-cell.ok { color: var(--green); }
+    .score-cell { min-width: 94px; }
+    .mini-score { display: flex; align-items: center; gap: 7px; }
+    .mini-score-track { width: 43px; height: 4px; overflow: hidden; border-radius: 4px; background: #2b3745; }
+    .mini-score-fill { height: 100%; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+    .mini-score-num { color: var(--text); font: 9px var(--mono); }
+    .row-actions { display: flex; align-items: center; gap: 5px; }
+    .icon-btn { width: 27px; height: 27px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 5px; color: var(--muted); background: transparent; cursor: pointer; }
+    .icon-btn:hover { border-color: var(--line); color: var(--text); background: rgba(255,255,255,.04); }
+    .icon-btn.danger:hover { color: var(--red); border-color: rgba(240,124,124,.2); background: var(--red-bg); }
+    .icon-btn svg { width: 13px; height: 13px; }
+    .empty-state { padding: 45px 20px; text-align: center; }
+    .empty-icon { width: 38px; height: 38px; display: grid; place-items: center; margin: 0 auto 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: rgba(255,255,255,.025); }
+    .empty-icon svg { width: 18px; }
+    .empty-state h3 { margin: 0 0 5px; font-size: 13px; }
+    .empty-state p { max-width: 330px; margin: 0 auto 14px; color: var(--muted); font-size: 11px; }
+    .table-foot { font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 17px; border-top: 1px solid var(--line-soft); color: var(--subtle); font: 9px var(--mono); }
+    .table-foot strong { color: var(--muted); font-weight: 500; }
+    .below-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); gap: 12px; margin-top: 14px; }
+    .signal-list { display: grid; }
+    .signal-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+    .signal-item:last-child { padding-bottom: 0; border-bottom: 0; }
+    .signal-mark { width: 7px; height: 7px; flex: 0 0 7px; margin-top: 5px; border-radius: 2px; background: var(--amber); }
+    .signal-mark.red { background: var(--red); }
+    .signal-mark.green { background: var(--green); }
+    .signal-copy { min-width: 0; flex: 1; }
+    .signal-title { color: var(--text); font-size: 10px; font-weight: 590; }
+    .signal-detail { margin-top: 2px; color: var(--muted); font-size: 9px; }
+    .signal-right { font-variant-numeric: tabular-nums; color: var(--subtle); font: 9px var(--mono); white-space: nowrap; }
+    .dataset-select { max-width: 190px; }
+    .footer-note { font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 12px; margin: 17px 2px 0; color: var(--subtle); font: 9px/1.7 var(--mono); }
+    .footer-note span:last-child { text-align: right; }
+    dialog { width: min(560px, calc(100% - 28px)); max-height: min(88vh, 850px); padding: 0; overflow: auto; border: 1px solid #344253; border-radius: 6px; color: var(--text); background: #141c26; box-shadow: var(--shadow); }
+    dialog::backdrop { background: rgba(3, 6, 10, .76); backdrop-filter: blur(4px); }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 19px 21px 15px; border-bottom: 1px solid var(--line-soft); }
+    .dialog-eyebrow { margin-bottom: 4px; color: var(--green); font: 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+    .dialog-title { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.035em; }
+    .dialog-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .dialog-close { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; }
+    .dialog-close:hover { color: var(--text); background: rgba(255,255,255,.04); }
+    .dialog-close svg { width: 14px; height: 14px; }
+    .dialog-body { padding: 18px 21px 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 12px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #bdc8d5; font-size: 10px; font-weight: 570; }
+    .field label span { color: var(--subtle); font-weight: 400; }
+    .field input, .field select, .field textarea { width: 100%; min-height: 37px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; color: var(--text); background: #101720; font-size: 11px; }
+    .field input::placeholder { color: #5e6d80; }
+    .field small { color: var(--subtle); font-size: 9px; }
+    .form-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 15px; padding: 10px 11px; border: 1px solid rgba(232,187,105,.18); border-radius: 6px; color: var(--amber); background: var(--amber-bg); font-size: 9px; line-height: 1.5; }
+    .form-note svg { width: 13px; height: 13px; flex: 0 0 13px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 21px; border-top: 1px solid var(--line-soft); background: rgba(255,255,255,.012); }
+    .method-body { padding: 17px 21px 21px; }
+    .method-section { margin-bottom: 17px; }
+    .method-section:last-child { margin-bottom: 0; }
+    .method-section h3 { margin: 0 0 6px; color: var(--text); font-size: 11px; font-weight: 650; }
+    .method-section p, .method-section li { color: var(--muted); font-size: 10px; line-height: 1.65; }
+    .method-section p { margin: 0; }
+    .method-section ul { margin: 6px 0 0; padding-left: 17px; }
+    .formula { margin-top: 8px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 6px; color: #b8cce5; background: #0b121b; font: 9px/1.65 var(--mono); white-space: normal; }
+    .toast-region { position: fixed; right: 22px; bottom: 20px; z-index: 20; display: grid; gap: 8px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+    .toast { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: #172231; box-shadow: 0 12px 35px rgba(0,0,0,.35); font-size: 10px; animation: toast-in .18s ease-out; }
+    .toast-mark { width: 6px; height: 6px; flex: 0 0 6px; margin-top: 5px; border-radius: 50%; background: var(--green); }
+    .toast.error .toast-mark { background: var(--red); }
+    .toast.warning .toast-mark { background: var(--amber); }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 1120px) {
+      .main { padding-right: 22px; padding-left: 22px; }
+      .overview-grid { grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); }
+      .inventory-head { align-items: flex-start; flex-direction: column; }
+      .inventory-tools { width: 100%; }
+      .search-wrap { width: auto; flex: 1; }
+    }
+    @media (max-width: 820px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 9px; padding: 10px 14px 8px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+      .brand { padding: 0 2px; min-height: 36px; }
+      .side-label, .side-spacer, .local-card, .side-foot { display: none; }
+      .sidebar nav { display: flex; justify-content: flex-start; align-items: center; gap: 5px; width: 100%; min-width: 0; padding-right: 18px; scroll-padding-right: 18px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .sidebar nav::-webkit-scrollbar { display: none; }
+      .nav-item { width: auto; flex: 0 0 auto; flex-shrink: 0; white-space: nowrap; padding: 8px 10px; margin: 0; font-size: 10px; }
+      .main { padding: 0 18px 28px; }
+      .topbar { height: 52px; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .below-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 580px) {
+      .main { min-width: 0; padding-right: 12px; padding-left: 12px; }
+      .topbar-right .secure-indicator { padding: 5px 7px; font-size: 8px; }
+      .page-heading { display: block; padding: 22px 0 17px; }
+      .heading-actions { justify-content: flex-start; margin-top: 17px; }
+      .heading-actions .btn { flex: 1 1 auto; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .metric-card { min-height: 98px; padding: 12px; }
+      .metric-value { font-size: 25px; }
+      .inventory-tools { flex-wrap: wrap; }
+      .search-wrap { flex-basis: 100%; width: 100%; }
+      .filter-select { flex: 1; min-width: 0; }
+      .inventory-head { padding: 13px; }
+      .table-viewport { padding: 0 3px 2px; }
+      .table-viewport th { padding: 7px 6px; font-size: 8px; letter-spacing: .055em; }
+      .table-viewport td { padding: 8px 6px; font-size: 9px; }
+      .table-viewport th:first-child, .table-viewport td:first-child { padding-left: 9px; }
+      .table-viewport table { min-width: 850px; }
+      .table-viewport .asset-cell { min-width: 155px; }
+      .table-viewport .asset-id { font-size: 7px; }
+      .table-viewport .type-tag, .table-viewport .env-tag { padding: 3px 5px; font-size: 8px; }
+      .table-viewport .score-cell { min-width: 70px; }
+      .table-viewport .mini-score { gap: 5px; }
+      .table-viewport .mini-score-track { width: 29px; }
+      .table-viewport .row-actions { gap: 2px; }
+      .table-viewport .icon-btn { width: 23px; height: 23px; }
+      .readiness-layout { gap: 14px; }
+      .score-ring { flex-basis: 88px; width: 88px; height: 88px; }
+      .score-number { font-variant-numeric: tabular-nums; font-size: 25px; }
+      .panel-body { padding: 14px; }
+      .footer-note { flex-direction: column; }
+      .footer-note span:last-child { text-align: left; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .dialog-head, .dialog-body { padding-right: 16px; padding-left: 16px; }
+      .dialog-actions { padding-right: 16px; padding-left: 16px; }
+      .topbar-right { min-width: 0; font-size: 8px; }
+      .crumb { font-size: 9px; }
+      .sidebar { padding-right: 12px; padding-left: 12px; }
+      .sidebar nav { padding-right: 18px; scroll-padding-right: 18px; }
+      .nav-item { flex-shrink: 0; white-space: nowrap; }
+    }
+    @media (max-width: 380px) {
+      .table-viewport table { min-width: 820px; }
+      .table-viewport th, .table-viewport td { padding-right: 5px; padding-left: 5px; }
+      .table-viewport th:first-child, .table-viewport td:first-child { padding-left: 8px; }
+      .table-viewport .asset-cell { min-width: 145px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5.4c0 4.5-2.9 7.8-7 9.6-4.1-1.8-7-5.1-7-9.6V6l7-3Z"/><path d="m8.8 12 2.1 2.1 4.5-4.6"/></svg>
+        </div>
+        <div><div class="brand-name">CertWatch</div><div class="brand-sub">Lifecycle Auditor / 01</div></div>
+      </div>
+      <div class="side-label">Workspace</div>
+      <nav>
+        <button class="nav-item active" type="button" id="navOverview" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" type="button" id="navInventory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 12 3l8 3.5v11L12 21l-8-3.5v-11Z"/><path d="m4.5 6.7 7.5 3.4 7.5-3.4M12 10.2V21"/></svg>
+          Asset inventory
+        </button>
+        <button class="nav-item" type="button" id="navMethodology">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.1 1.7c-1 .9-1.8 1.2-1.8 2.8M12 17h.01"/></svg>
+          Methodology &amp; limits
+        </button>
+      </nav>
+      <div class="side-spacer"></div>
+      <div class="local-card">
+        <div class="local-card-top"><span class="live-dot"></span> Local-only mode</div>
+        <p>Inventory and scoring run in this browser. No telemetry or remote service calls.</p>
+      </div>
+      <div class="side-foot">CW / BUILD 1.0.0<br>CLIENT-SIDE AUDIT SURFACE</div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="crumb">Workspace <span>/</span> Overview</div>
+        <div class="topbar-right"><span class="secure-indicator"><span class="live-dot"></span> LOCAL STORAGE</span><span id="todayLabel">-- --- ----</span></div>
+      </div>
+
+      <div class="content" id="overview">
+        <header class="page-heading">
+          <div>
+            <div class="eyebrow">Lifecycle governance</div>
+            <h1>Lifecycle overview</h1>
+            <p class="subtitle">A focused view of certificate, domain, and credential expiry exposure across your environments.</p>
+          </div>
+          <div class="heading-actions">
+            <button class="btn btn-quiet" type="button" id="methodTopBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+              Methodology
+            </button>
+            <button class="btn" type="button" id="exportBriefBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5H5v15h14V5h-3M9 3h6v4H9zM8 12h8M8 16h5"/></svg>
+              Copy brief
+            </button>
+            <button class="btn" type="button" id="loadSamplesBtn" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5C4 5.1 7.6 4 12 4s8 1.1 8 2.5S16.4 9 12 9 4 7.9 4 6.5Z"/><path d="M4 6.5v5C4 12.9 7.6 14 12 14s8-1.1 8-2.5v-5M4 11.5v5C4 17.9 7.6 19 12 19s8-1.1 8-2.5v-5"/></svg>
+              Load sample data
+            </button>
+            <button class="btn btn-primary" type="button" id="addAssetBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Add asset
+            </button>
+          </div>
+        </header>
+
+        <section class="metrics" aria-label="Inventory summary">
+          <article class="metric-card"><div class="metric-label">Tracked assets</div><div class="metric-value" id="metricTotal">0</div><div class="metric-note" id="metricTotalNote">Across all environments</div></article>
+          <article class="metric-card"><div class="metric-label">Needs attention</div><div class="metric-value" id="metricAttention">0</div><div class="metric-note" id="metricAttentionNote">Expiring within review window</div></article>
+          <article class="metric-card"><div class="metric-label">Past expiry</div><div class="metric-value" id="metricExpired">0</div><div class="metric-note" id="metricExpiredNote">Requires immediate review</div></article>
+          <article class="metric-card"><div class="metric-label">Lifecycle readiness</div><div class="metric-value" id="metricScore">—</div><div class="metric-note" id="metricScoreNote">No score assigned - inventory is empty</div></article>
+        </section>
+
+        <section class="overview-grid" aria-label="Readiness and exposure breakdown">
+          <article class="panel">
+            <div class="panel-head"><div><div class="panel-title">Readiness index</div><div class="panel-kicker">Weighted score / 0-100</div></div></div>
+            <div class="panel-body readiness-layout">
+              <div class="score-ring" id="scoreRing" style="--score:0;--ring-color:var(--subtle)" role="img" aria-label="Readiness not assessed; no assets loaded"><div class="score-inner"><div class="score-number" id="ringScore">—</div><div class="score-outof" id="scoreOutOf" hidden>/ 100</div></div></div>
+              <div class="readiness-copy"><div class="status-line"><span class="readiness-unassessed" id="overallStatus">NOT ASSESSED</span><span class="panel-kicker" id="assetWeighted">NO ASSETS LOADED</span></div><h2 id="readinessTitle">Inventory not yet assessed</h2><p id="readinessDescription">Add an asset or load sample data to calculate lifecycle readiness. No score is assigned to an empty inventory.</p></div>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><div class="panel-title">Exposure distribution</div><div class="panel-kicker">Assets by lifecycle status</div></div></div>
+            <div class="panel-body"><div class="breakdown" id="breakdownBars"></div></div>
+          </article>
+        </section>
+
+        <section class="panel inventory-panel" id="inventory">
+          <div class="inventory-head">
+            <div class="inventory-title-wrap"><div><div class="panel-title">Asset inventory</div><div class="panel-kicker">Inspectable lifecycle records</div></div><span class="inventory-count" id="visibleCount">0</span></div>
+            <div class="inventory-tools">
+              <label class="search-wrap"><span class="sr-only">Search assets</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input class="search-input" id="searchInput" type="search" placeholder="Search name, owner, type..." autocomplete="off"></label>
+              <label><span class="sr-only">Filter environment</span><select class="filter-select" id="envFilter"><option value="all">All environments</option><option value="Prod">Production</option><option value="Staging">Staging</option><option value="Internal">Internal</option></select></label>
+              <label><span class="sr-only">Filter status</span><select class="filter-select" id="statusFilter"><option value="all">All statuses</option><option value="red">Action</option><option value="amber">Watch</option><option value="green">Ready</option></select></label>
+            </div>
+          </div>
+          <div class="table-viewport" role="region" aria-label="Asset inventory table; scroll horizontally on small screens" tabindex="0">
+            <table>
+              <thead><tr><th>Asset / Identifier</th><th>Type</th><th>Environment</th><th>Owner</th><th>Expiry date</th><th>Remaining</th><th>Rotation SLA</th><th>Readiness</th><th>Actions</th></tr></thead>
+              <tbody id="assetTableBody"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState" hidden>
+              <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 12 3l8 3.5v11L12 21l-8-3.5v-11Z"/><path d="M8 12h8"/></svg></div>
+              <h3 id="emptyTitle">No assets in this inventory</h3><p id="emptyMessage">Add an asset or load a sample dataset to begin your audit.</p>
+              <button class="btn btn-primary btn-small" type="button" id="emptyAddBtn">Add first asset</button>
+            </div>
+          </div>
+          <div class="table-foot"><span>SHOWING <strong id="showingRange">0-0</strong> OF <strong id="totalRange">0</strong> RECORDS</span><span>SCROLL -> TO VIEW ALL FIELDS</span></div>
+        </section>
+
+        <section class="below-grid">
+          <article class="panel">
+            <div class="panel-head"><div><div class="panel-title">Priority signals</div><div class="panel-kicker">Suggested review queue</div></div></div>
+            <div class="panel-body"><div class="signal-list" id="signalList"></div></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><div class="panel-title">Data operations</div><div class="panel-kicker">Portable inventory / local persistence</div></div></div>
+            <div class="panel-body">
+              <div class="field"><label for="datasetSelect">Load sample inventory</label><select id="datasetSelect" class="dataset-select"><option value="">Choose a dataset...</option><option value="saas">SaaS Production</option><option value="university">University Lab</option><option value="legacy">Stale Legacy Stack</option></select><small>Loading a sample replaces the current in-memory inventory.</small></div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:15px">
+                <button class="btn btn-small" type="button" id="importBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M4 15v5h16v-5"/></svg>Import JSON / CSV</button>
+                <button class="btn btn-small" type="button" id="exportJsonBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4"/></svg>Export JSON</button>
+                <button class="btn btn-small" type="button" id="exportCsvBtn">Export CSV</button>
+                <button class="btn btn-small" type="button" id="icsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg>Download reminders (.ics)</button>
+              </div>
+              <input class="sr-only" type="file" id="importFile" accept=".json,.csv,application/json,text/csv" aria-label="Choose JSON or CSV inventory file">
+            </div>
+          </article>
+        </section>
+
+        <footer class="footer-note"><span>CERTWATCH / CLIENT-SIDE AUDIT / BUILD 1.0.0</span><span>NOT A LIVE SCANNER | NO TLS HANDSHAKES, WHOIS LOOKUPS OR AUTOMATED ROTATION</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="assetDialog" aria-labelledby="assetDialogTitle">
+    <form id="assetForm" novalidate>
+      <div class="dialog-head"><div><div class="dialog-eyebrow">// Inventory record</div><h2 class="dialog-title" id="assetDialogTitle">Add asset</h2><p class="dialog-subtitle">Track ownership and lifecycle dates. Do not enter secret values.</p></div><button class="dialog-close" type="button" data-close="assetDialog" aria-label="Close dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <div class="dialog-body">
+        <input type="hidden" id="assetId">
+        <div class="form-grid">
+          <div class="field full"><label for="assetName">Asset name</label><input id="assetName" name="name" type="text" maxlength="90" placeholder="e.g. api.example.edu / wildcard cert" required autocomplete="off"></div>
+          <div class="field"><label for="assetType">Asset type</label><select id="assetType" name="type" required><option value="TLS Cert">TLS Cert</option><option value="Domain">Domain</option><option value="API Key">API Key</option><option value="Signing Secret">Signing Secret</option></select></div>
+          <div class="field"><label for="assetEnvironment">Environment</label><select id="assetEnvironment" name="environment" required><option value="Prod">Prod</option><option value="Staging">Staging</option><option value="Internal">Internal</option></select></div>
+          <div class="field full"><label for="assetOwner">Owner / team</label><input id="assetOwner" name="owner" type="text" maxlength="70" placeholder="e.g. Platform Engineering" required autocomplete="off"></div>
+          <div class="field"><label for="assetExpiry">Expiry date</label><input id="assetExpiry" name="expiryDate" type="date" required></div>
+          <div class="field"><label for="assetSla">Rotation SLA <span>(days before expiry)</span></label><input id="assetSla" name="rotationSlaDays" type="number" min="1" max="3650" step="1" value="30" required><small>Target lead time for planned review / rotation.</small></div>
+        </div>
+        <div class="form-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg><span>Metadata only: CertWatch never needs the actual API key, signing secret, private key, or certificate contents. Store no credentials here.</span></div>
+      </div>
+      <div class="dialog-actions"><button class="btn btn-quiet" type="button" data-close="assetDialog">Cancel</button><button class="btn btn-primary" type="submit" id="saveAssetBtn">Save asset</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="methodDialog" aria-labelledby="methodDialogTitle">
+    <div class="dialog-head"><div><div class="dialog-eyebrow">// Audit reference</div><h2 class="dialog-title" id="methodDialogTitle">Methodology &amp; limitations</h2><p class="dialog-subtitle">What the score means - and what it does not mean.</p></div><button class="dialog-close" type="button" data-close="methodDialog" aria-label="Close dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="method-body">
+      <section class="method-section"><h3>1. Readiness score</h3><p>Each asset starts at 100. A deterministic expiry penalty is multiplied by the environment criticality weight, then an additional penalty applies when an asset enters its configured rotation-SLA window. Scores are clamped to 0-100. The portfolio score is the criticality-weighted mean of its asset scores; an empty inventory is not assessed and has no numeric score.</p><div class="formula">Expiry penalty: &gt;90d = 0 | 31-90d = 20 | 8-30d = 43 | 0-7d = 66 | expired = 82 + min(18, 0.45 x overdue days)<br>Rotation window: +10 when 0 <= remaining days <= configured SLA<br>Environment weights: Prod 1.00 | Staging 0.78 | Internal 0.58<br>Asset score = clamp(100 - (expiry penalty + SLA penalty) x environment weight)</div></section>
+      <section class="method-section"><h3>2. Status bands</h3><p>Ready: 90-100. Watch: 70-89. Action: 0-69. "Needs attention" is a separate operational count for assets inside their environment review horizon: Production 90 days, Staging 60 days, Internal 30 days. An expired asset is always in the Action band.</p></section>
+      <section class="method-section"><h3>3. Reminder behavior</h3><p>Calendar reminders use the earlier of the configured rotation target date (expiry minus SLA days) and today. The bulk .ics export includes expired assets and assets whose expiry is within max(90 days, configured SLA). Each calendar item is an all-day event with a one-day alarm.</p></section>
+      <section class="method-section"><h3>4. Important limitations</h3><p><strong>Honest boundary: this is not a live scanner.</strong> This browser-only inventory and heuristic review tool cannot perform live TLS handshakes, verify certificate chains, query WHOIS or registrar data, inspect DNS, validate key material, or execute automated secret rotation. It does not connect to certificate authorities, cloud providers, vaults, or ticketing systems. Expiry dates and ownership are only as accurate as the records entered or imported.</p></section>
+      <section class="method-section"><h3>5. Data handling</h3><p>Records are stored in this browser's localStorage when available and exported only when you explicitly request a file. Browser storage is not encrypted vault storage and may be readable by other scripts running in the same browser profile. Do not enter credential values or private key material. Clearing browser site data may remove the inventory. Use JSON/CSV export for a backup.</p></section>
+      <section class="method-section"><h3>6. Intended use</h3><p>Use the dashboard to demonstrate inventory hygiene, lifecycle prioritization, local data handling, and transparent security-tool limitations. Treat the scores as triage signals, not a compliance attestation or a substitute for production monitoring.</p></section>
+    </div>
+    <div class="dialog-actions"><button class="btn btn-primary" type="button" data-close="methodDialog">Understood</button></div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Configuration and in-memory state
+      const STORAGE_KEY = 'certwatch.inventory.v1';
+      const TYPES = ['TLS Cert', 'Domain', 'API Key', 'Signing Secret'];
+      const ENVIRONMENTS = ['Prod', 'Staging', 'Internal'];
+      const ENV_WEIGHT = { Prod: 1, Staging: 0.78, Internal: 0.58 };
+      const REVIEW_HORIZON = { Prod: 90, Staging: 60, Internal: 30 };
+      const $ = (id) => document.getElementById(id);
+      let assets = [];
+      let storageAvailable = true;
+      let activeDataset = 'custom';
+
+      const iconShapes = {
+        edit: [{ tag: 'path', attrs: { d: 'm14 5 5 5M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z' } }],
+        calendar: [
+          { tag: 'rect', attrs: { x: '3', y: '5', width: '18', height: '16', rx: '2' } },
+          { tag: 'path', attrs: { d: 'M16 3v4M8 3v4M3 10h18M8 14h3' } }
+        ],
+        trash: [{ tag: 'path', attrs: { d: 'M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3' } }]
+      };
+
+      // Input normalization and date primitives
+      function makeId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+        return 'cw-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      }
+
+      function cleanText(value, maxLength) {
+        return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, maxLength);
+      }
+
+      function isValidDate(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const [y, m, d] = value.split('-').map(Number);
+        const date = new Date(Date.UTC(y, m - 1, d));
+        return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+      }
+
+      function normalizeAsset(raw, existingIds) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Each asset must be a JSON object.');
+        const name = cleanText(raw.name, 90);
+        const type = cleanText(raw.type, 30);
+        const environment = cleanText(raw.environment, 20);
+        const owner = cleanText(raw.owner, 70);
+        const expiryDate = cleanText(raw.expiryDate || raw.expiry_date || raw.expiry, 10);
+        const slaRaw = raw.rotationSlaDays ?? raw.rotation_sla_days ?? raw.slaDays ?? raw.sla;
+        const rotationSlaDays = Number(slaRaw);
+        if (!name) throw new Error('Asset name is required.');
+        if (!TYPES.includes(type)) throw new Error('Unsupported asset type: ' + (type || '(blank)'));
+        if (!ENVIRONMENTS.includes(environment)) throw new Error('Unsupported environment: ' + (environment || '(blank)'));
+        if (!owner) throw new Error('Owner is required for "' + name + '".');
+        if (!isValidDate(expiryDate)) throw new Error('Invalid expiry date for "' + name + '". Use YYYY-MM-DD.');
+        if (!Number.isInteger(rotationSlaDays) || rotationSlaDays < 1 || rotationSlaDays > 3650) throw new Error('Rotation SLA for "' + name + '" must be an integer from 1 to 3650 days.');
+        let id = cleanText(raw.id, 80);
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || existingIds.has(id)) id = makeId();
+        existingIds.add(id);
+        return { id, name, type, environment, owner, expiryDate, rotationSlaDays };
+      }
+
+      function localToday() {
+        const now = new Date();
+        return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      }
+
+      function dateToISO(date) {
+        return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' + String(date.getUTCDate()).padStart(2, '0');
+      }
+
+      function addDaysISO(days) {
+        const date = localToday();
+        date.setUTCDate(date.getUTCDate() + days);
+        return dateToISO(date);
+      }
+
+      function daysRemaining(expiryDate) {
+        const target = new Date(expiryDate + 'T00:00:00Z');
+        return Math.round((target.getTime() - localToday().getTime()) / 86400000);
+      }
+
+      // Deterministic scoring and portfolio triage
+      function scoreAsset(asset) {
+        const days = daysRemaining(asset.expiryDate);
+        let expiryPenalty = 0;
+        if (days < 0) expiryPenalty = 82 + Math.min(18, Math.abs(days) * 0.45);
+        else if (days <= 7) expiryPenalty = 66;
+        else if (days <= 30) expiryPenalty = 43;
+        else if (days <= 90) expiryPenalty = 20;
+        const slaPenalty = days >= 0 && days <= asset.rotationSlaDays ? 10 : 0;
+        const weight = ENV_WEIGHT[asset.environment] || 0.58;
+        const score = Math.max(0, Math.min(100, Math.round(100 - (expiryPenalty + slaPenalty) * weight)));
+        const band = days < 0 || score < 70 ? 'red' : score < 90 ? 'amber' : 'green';
+        return { days, score, band, weight, slaPenalty, expiryPenalty };
+      }
+
+      function portfolioStats() {
+        let weightedTotal = 0;
+        let totalWeight = 0;
+        const counts = { red: 0, amber: 0, green: 0 };
+        let expired = 0;
+        let attention = 0;
+        let overdueSla = 0;
+        const evaluated = assets.map((asset) => {
+          const result = scoreAsset(asset);
+          counts[result.band] += 1;
+          if (result.days < 0) expired += 1;
+          if (result.days <= REVIEW_HORIZON[asset.environment]) attention += 1;
+          if (result.days >= 0 && result.days <= asset.rotationSlaDays) overdueSla += 1;
+          weightedTotal += result.score * result.weight;
+          totalWeight += result.weight;
+          return { ...asset, ...result };
+        });
+        const score = totalWeight ? Math.round(weightedTotal / totalWeight) : null;
+        const band = totalWeight ? (score >= 90 ? 'green' : score >= 70 ? 'amber' : 'red') : null;
+        return { evaluated, counts, expired, attention, overdueSla, score, band };
+      }
+
+      function formatDate(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function iconButton(label, iconName, className, handler) {
+        const button = el('button', 'icon-btn' + (className ? ' ' + className : ''));
+        button.type = 'button';
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        const namespace = 'http://www.w3.org/2000/svg';
+        const icon = document.createElementNS(namespace, 'svg');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('stroke', 'currentColor');
+        icon.setAttribute('stroke-width', '1.7');
+        icon.setAttribute('stroke-linecap', 'round');
+        icon.setAttribute('stroke-linejoin', 'round');
+        (iconShapes[iconName] || []).forEach((shape) => {
+          const child = document.createElementNS(namespace, shape.tag);
+          Object.entries(shape.attrs).forEach(([key, value]) => child.setAttribute(key, value));
+          icon.append(child);
+        });
+        button.append(icon);
+        button.addEventListener('click', handler);
+        return button;
+      }
+
+      function showToast(message, kind) {
+        const toast = el('div', 'toast' + (kind ? ' ' + kind : ''));
+        toast.append(el('span', 'toast-mark'));
+        toast.append(el('span', '', message));
+        $('toastRegion').append(toast);
+        window.setTimeout(() => toast.remove(), 4200);
+      }
+
+      function setText(id, value) { $(id).textContent = String(value); }
+
+      const dialogReturnFocus = new Map();
+
+      function setDialogOpen(dialogId) {
+        const dialog = $(dialogId);
+        dialogReturnFocus.set(dialogId, document.activeElement);
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+      }
+
+      function closeDialog(dialogId) {
+        const dialog = $(dialogId);
+        if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+        else dialog.removeAttribute('open');
+        const returnTarget = dialogReturnFocus.get(dialogId);
+        if (returnTarget && typeof returnTarget.focus === 'function' && document.contains(returnTarget)) returnTarget.focus();
+        dialogReturnFocus.delete(dialogId);
+      }
+
+      // Local persistence boundary
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ schema: 'certwatch.inventory.v1', savedAt: new Date().toISOString(), activeDataset, assets }));
+          storageAvailable = true;
+        } catch (error) {
+          storageAvailable = false;
+          showToast('Could not save to localStorage. Export a backup; browser storage may be full or disabled.', 'warning');
+        }
+        updateStorageLabel();
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.assets) ? parsed.assets : null;
+          if (!list) throw new Error('Stored inventory has an unsupported format.');
+          const ids = new Set();
+          assets = list.map((item) => normalizeAsset(item, ids));
+          const savedDataset = !Array.isArray(parsed) && parsed && ['saas', 'university', 'legacy'].includes(parsed.activeDataset) ? parsed.activeDataset : 'custom';
+          activeDataset = savedDataset;
+          return true;
+        } catch (error) {
+          assets = [];
+          storageAvailable = false;
+          showToast('Saved inventory could not be read: ' + error.message, 'warning');
+          return false;
+        }
+      }
+
+      function updateStorageLabel() {
+        const label = document.querySelector('.local-card p');
+        if (label) label.textContent = storageAvailable ? 'Inventory persists in this browser when localStorage is available. No telemetry or remote service calls.' : 'Storage unavailable. Current changes remain in memory until this tab closes; export a backup.';
+      }
+
+      // DOM renderers: user-controlled values are inserted as text nodes
+      function renderBreakdown(counts, total) {
+        const root = $('breakdownBars');
+        root.replaceChildren();
+        const rows = [
+          { key: 'green', label: 'Ready', color: 'green' },
+          { key: 'amber', label: 'Watch', color: 'amber' },
+          { key: 'red', label: 'Action', color: 'red' }
+        ];
+        rows.forEach((item) => {
+          const row = el('div', 'breakdown-row');
+          row.append(el('span', 'breakdown-label', item.label));
+          const track = el('div', 'bar-track');
+          const fill = el('div', 'bar-fill ' + item.color);
+          fill.style.width = (total ? counts[item.key] / total * 100 : 0) + '%';
+          track.append(fill);
+          row.append(track, el('span', 'breakdown-count', counts[item.key]));
+          root.append(row);
+        });
+      }
+
+      // Priority triage: one queue entry per asset, ranked by its highest-severity trigger.
+      function renderSignals(stats) {
+        const root = $('signalList');
+        root.replaceChildren();
+        const ranked = stats.evaluated.map((asset) => {
+          const triggers = [];
+          if (asset.days < 0) triggers.push({ rank: 0, tone: 'red', label: 'Past expiry' });
+          else if (asset.days <= 7) triggers.push({ rank: 1, tone: 'red', label: 'Expiry within 7 days' });
+          if (asset.days >= 0 && asset.days <= asset.rotationSlaDays) triggers.push({ rank: 2, tone: 'amber', label: 'Inside rotation SLA' });
+          if (asset.days > 7 && asset.days <= REVIEW_HORIZON[asset.environment]) triggers.push({ rank: 3, tone: 'amber', label: 'Review horizon approaching' });
+          if (asset.band === 'red' && !triggers.length) triggers.push({ rank: 1, tone: 'red', label: 'Low readiness score' });
+          if (!triggers.length) return null;
+          triggers.sort((a, b) => a.rank - b.rank);
+          return { asset, primary: triggers[0], secondary: triggers.slice(1).map((item) => item.label) };
+        }).filter(Boolean).sort((a, b) => a.primary.rank - b.primary.rank || a.asset.days - b.asset.days || a.asset.name.localeCompare(b.asset.name));
+        const signals = ranked.slice(0, 5).map(({ asset, primary, secondary }) => ({
+          tone: primary.tone,
+          title: asset.name + ' - ' + primary.label,
+          detail: [asset.owner, asset.environment, secondary.length ? 'Also: ' + secondary.join(' + ') : 'No secondary trigger'].join(' | '),
+          right: asset.days < 0 ? Math.abs(asset.days) + 'd overdue' : asset.days + 'd left'
+        }));
+        if (!signals.length && stats.evaluated.length) signals.push({ tone: 'green', title: 'No near-term lifecycle triggers', detail: 'Tracked assets are outside their configured review and rotation windows.', right: 'CLEAR' });
+        if (!signals.length) signals.push({ tone: '', title: 'No inventory signals yet', detail: 'Add an asset or load a sample to generate a review queue.', right: '-' });
+        signals.forEach((signal) => {
+          const row = el('div', 'signal-item');
+          if (signal.tone) row.append(el('span', 'signal-mark ' + signal.tone));
+          const copy = el('div', 'signal-copy');
+          copy.append(el('div', 'signal-title', signal.title), el('div', 'signal-detail', signal.detail));
+          row.append(copy, el('span', 'signal-right', signal.right));
+          root.append(row);
+        });
+      }
+
+      function rowForAsset(asset) {
+        const tr = document.createElement('tr');
+        const nameCell = el('td', 'asset-cell');
+        nameCell.append(el('div', 'asset-name', asset.name), el('div', 'asset-id', 'ID / ' + asset.id.slice(0, 12)));
+        tr.append(nameCell);
+        tr.append(el('td', '', asset.type));
+        const envCell = el('td');
+        envCell.append(el('span', 'env-tag env-' + asset.environment.toLowerCase(), asset.environment));
+        tr.append(envCell);
+        tr.append(el('td', '', asset.owner));
+        tr.append(el('td', '', formatDate(asset.expiryDate)));
+        const daysCell = el('td', 'days-cell ' + (asset.days < 0 ? 'expired' : asset.days <= 30 ? 'soon' : 'ok'));
+        daysCell.textContent = asset.days < 0 ? Math.abs(asset.days) + 'd overdue' : asset.days === 0 ? 'Today' : asset.days + 'd';
+        tr.append(daysCell);
+        tr.append(el('td', '', asset.rotationSlaDays + ' days'));
+        const scoreCell = el('td', 'score-cell');
+        const mini = el('div', 'mini-score');
+        const track = el('div', 'mini-score-track');
+        const fill = el('div', 'mini-score-fill');
+        fill.style.width = asset.score + '%';
+        fill.style.background = asset.band === 'red' ? 'var(--red)' : asset.band === 'amber' ? 'var(--amber)' : 'var(--green)';
+        track.append(fill);
+        mini.append(track, el('span', 'mini-score-num', asset.score));
+        scoreCell.append(mini);
+        tr.append(scoreCell);
+        const actionCell = el('td');
+        const actions = el('div', 'row-actions');
+        actions.append(
+          iconButton('Edit ' + asset.name, 'edit', '', () => openEditAsset(asset.id)),
+          iconButton('Download calendar reminder for ' + asset.name, 'calendar', '', () => downloadICS([asset], true)),
+          iconButton('Delete ' + asset.name, 'trash', 'danger', () => deleteAsset(asset.id))
+        );
+        actionCell.append(actions);
+        tr.append(actionCell);
+        return tr;
+      }
+
+      function renderTable(stats) {
+        const query = $('searchInput').value.trim().toLowerCase();
+        const env = $('envFilter').value;
+        const status = $('statusFilter').value;
+        const filtered = stats.evaluated.filter((asset) => {
+          const matchesQuery = !query || [asset.name, asset.owner, asset.type, asset.environment].some((value) => value.toLowerCase().includes(query));
+          return matchesQuery && (env === 'all' || asset.environment === env) && (status === 'all' || asset.band === status);
+        });
+        const body = $('assetTableBody');
+        body.replaceChildren();
+        filtered.forEach((asset) => body.append(rowForAsset(asset)));
+        $('emptyState').hidden = filtered.length > 0;
+        $('visibleCount').hidden = stats.evaluated.length === 0;
+        $('emptyTitle').textContent = stats.evaluated.length ? 'No matching assets' : 'No assets in this inventory';
+        $('emptyMessage').textContent = stats.evaluated.length ? 'Try a different search term or clear one of the filters.' : 'Add an asset or load a sample dataset to begin your audit.';
+        $('emptyAddBtn').hidden = stats.evaluated.length > 0;
+        setText('visibleCount', filtered.length);
+        setText('showingRange', filtered.length ? '1-' + filtered.length : '0-0');
+        setText('totalRange', stats.evaluated.length);
+      }
+
+      function render() {
+        const stats = portfolioStats();
+        $('datasetSelect').value = ['saas', 'university', 'legacy'].includes(activeDataset) ? activeDataset : '';
+        const hasAssets = assets.length > 0;
+        setText('metricTotal', assets.length);
+        setText('metricAttention', stats.attention);
+        setText('metricExpired', stats.expired);
+
+        const metricScore = $('metricScore');
+        metricScore.replaceChildren(document.createTextNode(hasAssets ? String(stats.score) : '—'));
+        if (hasAssets) {
+          const suffix = el('span', '', '/100');
+          suffix.style.cssText = 'font-size:13px;color:var(--muted);font-weight:500';
+          metricScore.append(suffix);
+        }
+
+        $('metricTotalNote').textContent = hasAssets ? 'Across Prod, Staging & Internal' : 'Across all environments';
+        $('metricAttentionNote').textContent = stats.attention ? 'Inside environment review horizons' : 'No assets inside review horizons';
+        $('metricAttentionNote').className = 'metric-note' + (stats.attention ? ' warn' : '');
+        $('metricExpiredNote').textContent = stats.expired ? 'Requires immediate review' : 'No expired records';
+        $('metricExpiredNote').className = 'metric-note' + (stats.expired ? ' bad' : '');
+        $('metricScoreNote').textContent = hasAssets ? 'Criticality-weighted portfolio mean' : 'No score assigned - inventory is empty';
+        $('metricScoreNote').className = 'metric-note' + (stats.band === 'red' ? ' bad' : stats.band === 'amber' ? ' warn' : '');
+
+        setText('ringScore', hasAssets ? stats.score : '—');
+        $('scoreOutOf').hidden = !hasAssets;
+        $('scoreRing').style.setProperty('--score', hasAssets ? stats.score : 0);
+        $('scoreRing').style.setProperty('--ring-color', !hasAssets ? 'var(--subtle)' : stats.band === 'red' ? 'var(--red)' : stats.band === 'amber' ? 'var(--amber)' : 'var(--green)');
+        $('scoreRing').setAttribute('aria-label', hasAssets ? 'Readiness score ' + stats.score + ' out of 100' : 'Readiness not assessed; no assets loaded');
+
+        const status = $('overallStatus');
+        status.className = hasAssets ? 'status-pill status-' + stats.band : 'readiness-unassessed';
+        status.textContent = hasAssets ? (stats.band === 'green' ? 'Ready' : stats.band === 'amber' ? 'Watch' : 'Action') : 'NOT ASSESSED';
+        setText('assetWeighted', hasAssets ? assets.length + ' ASSETS WEIGHTED' : 'NO ASSETS LOADED');
+        const titles = { green: 'Lifecycle posture is stable', amber: 'Review windows are approaching', red: 'Lifecycle exposure needs action' };
+        const descriptions = {
+          green: 'No asset scores fall into the Watch or Action bands. Continue routine ownership checks and keep dates current.',
+          amber: 'One or more assets are approaching expiry or entering their configured rotation windows. Review the priority signals below.',
+          red: 'At least one asset is expired or has a low readiness score. Verify the record and prioritize an owner-led remediation plan.'
+        };
+        setText('readinessTitle', hasAssets ? titles[stats.band] : 'Inventory not yet assessed');
+        setText('readinessDescription', hasAssets ? descriptions[stats.band] : 'Add an asset or load sample data to calculate lifecycle readiness. No score is assigned to an empty inventory.');
+        $('loadSamplesBtn').hidden = hasAssets;
+        renderBreakdown(stats.counts, assets.length);
+        renderTable(stats);
+        renderSignals(stats);
+        updateStorageLabel();
+      }
+
+      function openAddAsset() {
+        $('assetForm').reset();
+        $('assetId').value = '';
+        $('assetSla').value = '30';
+        $('assetDialogTitle').textContent = 'Add asset';
+        $('saveAssetBtn').textContent = 'Save asset';
+        setDialogOpen('assetDialog');
+        $('assetName').focus();
+      }
+
+      function openEditAsset(id) {
+        const asset = assets.find((item) => item.id === id);
+        if (!asset) return;
+        $('assetId').value = asset.id;
+        $('assetName').value = asset.name;
+        $('assetType').value = asset.type;
+        $('assetEnvironment').value = asset.environment;
+        $('assetOwner').value = asset.owner;
+        $('assetExpiry').value = asset.expiryDate;
+        $('assetSla').value = String(asset.rotationSlaDays);
+        $('assetDialogTitle').textContent = 'Edit asset';
+        $('saveAssetBtn').textContent = 'Save changes';
+        setDialogOpen('assetDialog');
+        $('assetName').focus();
+      }
+
+      function handleAssetSubmit(event) {
+        event.preventDefault();
+        const id = $('assetId').value;
+        const raw = {
+          id: id || makeId(),
+          name: $('assetName').value,
+          type: $('assetType').value,
+          environment: $('assetEnvironment').value,
+          owner: $('assetOwner').value,
+          expiryDate: $('assetExpiry').value,
+          rotationSlaDays: $('assetSla').value
+        };
+        try {
+          const ids = new Set(assets.filter((item) => item.id !== id).map((item) => item.id));
+          const normalized = normalizeAsset(raw, ids);
+          if (id) assets = assets.map((item) => item.id === id ? normalized : item);
+          else assets.push(normalized);
+          activeDataset = 'custom';
+          saveToStorage();
+          render();
+          closeDialog('assetDialog');
+          showToast(id ? 'Asset updated.' : 'Asset added.');
+        } catch (error) {
+          showToast(error.message, 'error');
+        }
+      }
+
+      function deleteAsset(id) {
+        const asset = assets.find((item) => item.id === id);
+        if (!asset) return;
+        if (!window.confirm('Delete "' + asset.name + '" from this inventory? This cannot be undone.')) return;
+        assets = assets.filter((item) => item.id !== id);
+        activeDataset = 'custom';
+        saveToStorage();
+        render();
+        showToast('Asset deleted.', 'warning');
+      }
+
+      // JSON / CSV serialization and file transfer
+      function escapeCSV(value) {
+        let text = String(value == null ? '' : value);
+        if (/^[\s]*[=+\-@]/.test(text) || /^[\t\r]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.style.display = 'none';
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportJSON() {
+        const payload = { schema: 'certwatch.inventory.v1', exportedAt: new Date().toISOString(), assets };
+        downloadFile('certwatch-inventory-' + dateToISO(localToday()) + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+        showToast('JSON inventory exported.');
+      }
+
+      function exportCSV() {
+        const headers = ['id', 'name', 'type', 'environment', 'owner', 'expiryDate', 'rotationSlaDays'];
+        const rows = [headers.map(escapeCSV).join(',')];
+        assets.forEach((asset) => rows.push(headers.map((key) => escapeCSV(asset[key])).join(',')));
+        downloadFile('certwatch-inventory-' + dateToISO(localToday()) + '.csv', '\ufeff' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+        showToast('CSV inventory exported.');
+      }
+
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let quoted = false;
+        let afterQuote = false;
+        const source = String(text).replace(/^\ufeff/, '');
+        for (let i = 0; i < source.length; i += 1) {
+          const char = source[i];
+          if (quoted) {
+            if (char === '"' && source[i + 1] === '"') { field += '"'; i += 1; }
+            else if (char === '"') { quoted = false; afterQuote = true; }
+            else field += char;
+          } else if (afterQuote) {
+            if (char === ',') { row.push(field); field = ''; afterQuote = false; }
+            else if (char === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; afterQuote = false; }
+            else if (char === '\r' && source[i + 1] === '\n') { /* handled by newline */ }
+            else if (char === ' ' || char === '\t' || char === '\r') { /* tolerate padding after a closing quote */ }
+            else throw new Error('CSV contains unexpected text after a closing quote.');
+          } else if (char === '"') {
+            if (field.length) throw new Error('CSV contains a quote inside an unquoted field.');
+            quoted = true;
+          } else if (char === ',') { row.push(field); field = ''; }
+          else if (char === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; }
+          else field += char;
+        }
+        if (quoted) throw new Error('CSV contains an unclosed quoted field.');
+        if (field.length || row.length || afterQuote) { row.push(field.replace(/\r$/, '')); rows.push(row); }
+        const nonEmpty = rows.filter((r) => r.some((v) => String(v).trim() !== ''));
+        if (nonEmpty.length < 2) throw new Error('CSV must contain a header row and at least one asset.');
+        const headers = nonEmpty[0].map((h) => h.replace(/^\ufeff/, '').trim().toLowerCase());
+        if (new Set(headers).size !== headers.length) throw new Error('CSV contains duplicate column headers.');
+        const required = ['name', 'type', 'environment', 'owner'];
+        const missing = required.filter((key) => !headers.includes(key));
+        if (!headers.includes('expirydate') && !headers.includes('expiry_date') && !headers.includes('expiry')) missing.push('expiryDate');
+        if (!headers.includes('rotationsladays') && !headers.includes('rotation_sla_days') && !headers.includes('sla')) missing.push('rotationSlaDays');
+        if (missing.length) throw new Error('CSV is missing required columns: ' + missing.join(', ') + '.');
+        return nonEmpty.slice(1).map((values, index) => {
+          if (values.length !== headers.length) throw new Error('CSV row ' + (index + 2) + ' has ' + values.length + ' fields; expected ' + headers.length + '.');
+          const record = {};
+          headers.forEach((header, column) => { record[header] = values[column] == null ? '' : values[column]; });
+          return {
+            id: record.id,
+            name: record.name,
+            type: record.type,
+            environment: record.environment,
+            owner: record.owner,
+            expiryDate: record.expirydate || record.expiry_date || record.expiry,
+            rotationSlaDays: record.rotationsladays || record.rotation_sla_days || record.sla
+          };
+        });
+      }
+
+      async function importFile(file) {
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) { showToast('Import file is larger than the 2 MB limit.', 'error'); return; }
+        try {
+          const text = await file.text();
+          let incoming;
+          if (file.name.toLowerCase().endsWith('.csv') || file.type === 'text/csv') incoming = parseCSV(text);
+          else {
+            const parsed = JSON.parse(text);
+            incoming = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.assets) ? parsed.assets : null;
+            if (!incoming) throw new Error('JSON must be an asset array or an object containing an assets array.');
+          }
+          if (!incoming.length) throw new Error('The selected file contains no asset records.');
+          if (incoming.length > 1000) throw new Error('Import is limited to 1,000 assets per file.');
+          const ids = new Set();
+          const normalized = incoming.map((item) => normalizeAsset(item, ids));
+          assets = normalized;
+          activeDataset = 'custom';
+          saveToStorage();
+          render();
+          showToast(normalized.length + ' assets imported successfully.');
+        } catch (error) {
+          showToast('Import failed: ' + error.message, 'error');
+        } finally {
+          $('importFile').value = '';
+        }
+      }
+
+      function icsEscape(value) {
+        return String(value).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+      }
+
+      function icsDate(iso) { return iso.replace(/-/g, ''); }
+
+      // iCalendar reminder construction
+      function makeICSEvent(asset, single) {
+        const days = daysRemaining(asset.expiryDate);
+        const rawReminder = new Date(asset.expiryDate + 'T00:00:00Z');
+        rawReminder.setUTCDate(rawReminder.getUTCDate() - asset.rotationSlaDays);
+        const target = dateToISO(rawReminder);
+        const reminderDate = target < dateToISO(localToday()) ? dateToISO(localToday()) : target;
+        const uid = 'certwatch-' + asset.id + '@local.certwatch';
+        const summary = 'Lifecycle review: ' + asset.name;
+        const description = [
+          'Asset: ' + asset.name,
+          'Type: ' + asset.type,
+          'Environment: ' + asset.environment,
+          'Owner: ' + asset.owner,
+          'Expiry date: ' + asset.expiryDate,
+          'Rotation SLA: ' + asset.rotationSlaDays + ' days',
+          'Remaining at export: ' + (days < 0 ? Math.abs(days) + ' days overdue' : days + ' days'),
+          'CertWatch is a local inventory heuristic. Verify expiry independently.'
+        ].join('\n');
+        const nextDay = new Date(reminderDate + 'T00:00:00Z');
+        nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+        return [
+          'BEGIN:VEVENT',
+          'UID:' + uid,
+          'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''),
+          'DTSTART;VALUE=DATE:' + icsDate(reminderDate),
+          'DTEND;VALUE=DATE:' + icsDate(dateToISO(nextDay)),
+          'SUMMARY:' + icsEscape(summary),
+          'DESCRIPTION:' + icsEscape(description),
+          'BEGIN:VALARM',
+          'TRIGGER:-P1D',
+          'ACTION:DISPLAY',
+          'DESCRIPTION:' + icsEscape('Review lifecycle status: ' + asset.name),
+          'END:VALARM',
+          'END:VEVENT'
+        ].join('\r\n');
+      }
+
+      function downloadICS(selectedAssets, single) {
+        const chosen = selectedAssets || assets.filter((asset) => {
+          const days = daysRemaining(asset.expiryDate);
+          return days <= Math.max(90, asset.rotationSlaDays);
+        });
+        if (!chosen.length) { showToast(single ? 'No reminder could be created.' : 'No assets are currently inside the reminder window.', 'warning'); return; }
+        const calendar = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//CertWatch//Lifecycle Auditor 1.0//EN',
+          'CALSCALE:GREGORIAN',
+          'METHOD:PUBLISH',
+          ...chosen.map((asset) => makeICSEvent(asset, single)),
+          'END:VCALENDAR'
+        ].join('\r\n') + '\r\n';
+        downloadFile(single ? 'certwatch-reminder-' + chosen[0].id + '.ics' : 'certwatch-lifecycle-reminders.ics', calendar, 'text/calendar;charset=utf-8');
+        showToast(single ? 'Calendar reminder downloaded.' : chosen.length + ' calendar reminders downloaded.');
+      }
+
+      // Executive brief generation and clipboard export
+      function buildExecutiveBrief() {
+        const stats = portfolioStats();
+        const bandLabel = assets.length ? { green: 'READY', amber: 'WATCH', red: 'ACTION' }[stats.band] : 'NOT ASSESSED';
+        const lines = [
+          '# CertWatch - Executive Lifecycle Brief',
+          '',
+          '**Generated:** ' + new Date().toLocaleString(),
+          '**Inventory:** ' + assets.length + ' assets',
+          '**Readiness:** ' + (assets.length ? stats.score + '/100 (' + bandLabel + ')' : '— (' + bandLabel + ')'),
+          '**Needs attention:** ' + stats.attention,
+          '**Expired:** ' + stats.expired,
+          '',
+          '## Environment distribution',
+          '- Production: ' + assets.filter((a) => a.environment === 'Prod').length,
+          '- Staging: ' + assets.filter((a) => a.environment === 'Staging').length,
+          '- Internal: ' + assets.filter((a) => a.environment === 'Internal').length,
+          '',
+          '## Priority review items'
+        ];
+        const priority = stats.evaluated.slice().sort((a, b) => a.score - b.score || a.days - b.days).slice(0, 8);
+        if (!priority.length) lines.push('- No assets have been added. Inventory is not yet assessed.');
+        priority.forEach((a) => {
+          const state = a.days < 0 ? Math.abs(a.days) + 'd overdue' : a.days + 'd remaining';
+          lines.push('- **' + a.name.replace(/([\\`*_{}\[\]()#+.!|>~-])/g, '\\$1') + '** - ' + a.environment + ' / ' + a.type + ' / owner: ' + a.owner + ' / ' + state + ' / score: ' + a.score + '/100.');
+        });
+        lines.push('', '## Scoring note', 'Scores are deterministic triage heuristics weighted by environment criticality and configured rotation SLA. They are not a live security assessment.', '', '## Limitations', 'Browser-only mode cannot perform live TLS handshakes, WHOIS lookups, DNS validation, certificate-chain checks, or automated secret rotation. Dates and ownership depend on entered/imported data.', '', '_Generated locally by CertWatch. Do not store secret values in the inventory._');
+        return lines.join('\n');
+      }
+
+      async function copyBrief() {
+        const text = buildExecutiveBrief();
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.append(area);
+            area.select();
+            const ok = document.execCommand('copy');
+            area.remove();
+            if (!ok) throw new Error('Clipboard access was blocked by this browser.');
+          }
+          showToast('Executive brief copied as Markdown.');
+        } catch (error) {
+          showToast('Could not copy the brief. Check browser clipboard permissions.', 'error');
+        }
+      }
+
+      // Deterministic demonstration inventories
+      function buildSamples() {
+        return {
+          saas: [
+            { name: 'app.acmecloud.io - Wildcard TLS', type: 'TLS Cert', environment: 'Prod', owner: 'Platform Engineering', expiryDate: addDaysISO(18), rotationSlaDays: 30 },
+            { name: 'api.acmecloud.io - TLS', type: 'TLS Cert', environment: 'Prod', owner: 'API Operations', expiryDate: addDaysISO(76), rotationSlaDays: 21 },
+            { name: 'acmecloud.io - Registrar renewal', type: 'Domain', environment: 'Prod', owner: 'IT Operations', expiryDate: addDaysISO(142), rotationSlaDays: 45 },
+            { name: 'payments-provider - API credential', type: 'API Key', environment: 'Prod', owner: 'Payments Team', expiryDate: addDaysISO(5), rotationSlaDays: 30 },
+            { name: 'staging.acmecloud.io - TLS', type: 'TLS Cert', environment: 'Staging', owner: 'Developer Experience', expiryDate: addDaysISO(52), rotationSlaDays: 14 },
+            { name: 'webhook-signing-v2', type: 'Signing Secret', environment: 'Internal', owner: 'Integrations', expiryDate: addDaysISO(205), rotationSlaDays: 30 }
+          ],
+          university: [
+            { name: 'portal.university.example - TLS', type: 'TLS Cert', environment: 'Prod', owner: 'Campus IT', expiryDate: addDaysISO(34), rotationSlaDays: 30 },
+            { name: 'research-lab.example - Domain', type: 'Domain', environment: 'Prod', owner: 'Research Computing', expiryDate: addDaysISO(12), rotationSlaDays: 60 },
+            { name: 'student-api - API credential', type: 'API Key', environment: 'Staging', owner: 'Student Systems', expiryDate: addDaysISO(88), rotationSlaDays: 21 },
+            { name: 'lab-cluster-signing', type: 'Signing Secret', environment: 'Internal', owner: 'Cybersecurity Lab', expiryDate: addDaysISO(9), rotationSlaDays: 14 },
+            { name: 'vpn-gateway - TLS', type: 'TLS Cert', environment: 'Prod', owner: 'Network Services', expiryDate: addDaysISO(-2), rotationSlaDays: 30 },
+            { name: 'library-sandbox - Domain', type: 'Domain', environment: 'Internal', owner: 'Digital Library', expiryDate: addDaysISO(160), rotationSlaDays: 30 }
+          ],
+          legacy: [
+            { name: 'old-admin.example.net - TLS', type: 'TLS Cert', environment: 'Prod', owner: 'Unassigned', expiryDate: addDaysISO(-74), rotationSlaDays: 30 },
+            { name: 'legacy-mail.example.net - Domain', type: 'Domain', environment: 'Prod', owner: 'IT Operations', expiryDate: addDaysISO(-19), rotationSlaDays: 45 },
+            { name: 'batch-worker-v1 - API credential', type: 'API Key', environment: 'Internal', owner: 'Unknown', expiryDate: addDaysISO(2), rotationSlaDays: 90 },
+            { name: 'old-webhook-signer', type: 'Signing Secret', environment: 'Staging', owner: 'Integration Team', expiryDate: addDaysISO(21), rotationSlaDays: 30 },
+            { name: 'archive-portal - TLS', type: 'TLS Cert', environment: 'Internal', owner: 'Legacy Apps', expiryDate: addDaysISO(63), rotationSlaDays: 14 },
+            { name: 'legacy-sso.example.net - Domain', type: 'Domain', environment: 'Prod', owner: 'Unassigned', expiryDate: addDaysISO(-6), rotationSlaDays: 60 }
+          ]
+        };
+      }
+
+      function loadSample(key) {
+        if (!key) return;
+        const samples = buildSamples();
+        const selected = samples[key];
+        if (!selected) return;
+        const ids = new Set();
+        assets = selected.map((asset) => normalizeAsset({ ...asset, id: makeId() }, ids));
+        activeDataset = key;
+        saveToStorage();
+        render();
+        const names = { saas: 'SaaS Production', university: 'University Lab', legacy: 'Stale Legacy Stack' };
+        showToast(names[key] + ' sample loaded (' + assets.length + ' assets).', 'warning');
+        $('datasetSelect').value = key;
+      }
+
+      function updateTodayLabel() {
+        $('todayLabel').textContent = new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()).toUpperCase();
+      }
+
+      function wireEvents() {
+        $('addAssetBtn').addEventListener('click', openAddAsset);
+        $('loadSamplesBtn').addEventListener('click', () => loadSample('saas'));
+        $('emptyAddBtn').addEventListener('click', openAddAsset);
+        $('assetForm').addEventListener('submit', handleAssetSubmit);
+        $('methodTopBtn').addEventListener('click', () => setDialogOpen('methodDialog'));
+        $('navMethodology').addEventListener('click', () => setDialogOpen('methodDialog'));
+        $('navOverview').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        $('navInventory').addEventListener('click', () => $('inventory').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        $('exportBriefBtn').addEventListener('click', copyBrief);
+        $('exportJsonBtn').addEventListener('click', exportJSON);
+        $('exportCsvBtn').addEventListener('click', exportCSV);
+        $('icsBtn').addEventListener('click', () => downloadICS());
+        $('importBtn').addEventListener('click', () => $('importFile').click());
+        $('importFile').addEventListener('change', (event) => importFile(event.target.files && event.target.files[0]));
+        $('datasetSelect').addEventListener('change', (event) => loadSample(event.target.value));
+        $('searchInput').addEventListener('input', render);
+        $('envFilter').addEventListener('change', render);
+        $('statusFilter').addEventListener('change', render);
+        document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => closeDialog(button.getAttribute('data-close'))));
+        ['assetDialog', 'methodDialog'].forEach((id) => {
+          $(id).addEventListener('click', (event) => {
+            if (event.target === $(id)) closeDialog(id);
+          });
+          $(id).addEventListener('close', () => {
+            const returnTarget = dialogReturnFocus.get(id);
+            if (returnTarget && typeof returnTarget.focus === 'function' && document.contains(returnTarget)) returnTarget.focus();
+            dialogReturnFocus.delete(id);
+          });
+        });
+      }
+
+      function init() {
+        updateTodayLabel();
+        loadFromStorage();
+        wireEvents();
+        render();
+        $('datasetSelect').value = ['saas', 'university', 'legacy'].includes(activeDataset) ? activeDataset : '';
+      }
+
+      init();
+    })();
+  </script>
+<!--
+  Logic defects corrected in this pass:
+  - The selected sample dataset was not persisted, so reloads incorrectly reset the selector to Custom.
+  - CSV import accepted malformed quoting, duplicate headers, and rows with inconsistent field counts.
+  - CSV export formula protection missed spreadsheet operators preceded by whitespace.
+-->
+</body>
+</html>
